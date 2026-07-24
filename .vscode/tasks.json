@@ -1,0 +1,25 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        // Runs automatically before both debug configurations (preLaunchTask).
+        // Deployment is handled by the extension (the launch config's "target"
+        // block); this only builds.
+        {
+            "label": "Build Service",
+            "type": "shell",
+            "command": "pwsh",
+            "args": [
+                "-NoProfile",
+                "-Command",
+                "if (-not (Test-Path '${workspaceFolder}/build/CMakeCache.txt')) { cmake -S '${workspaceFolder}' -B '${workspaceFolder}/build' -G 'Visual Studio 17 2022' -A x64 }; cmake --build '${workspaceFolder}/build' --config Debug"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": [
+                "$msCompile"
+            ]
+        }
+    ]
+}

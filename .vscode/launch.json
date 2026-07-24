@@ -1,0 +1,95 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        /*
+            Debug the service on an SSH-reachable test box.
+
+            Requirements:
+              - The Debugging Tools for Windows (Windows SDK / WDK feature). No
+                'dbgengPath' here: the adapter finds them itself. The Store version of
+                WinDbg cannot be used for remote debugging - it does not allow loading
+                its own dbghelp.dll, which the engine needs to talk to a process server.
+              - The service registered once on the target (the path does not have to
+                exist yet, the first F5 deploys it):
+                sc.exe create hello-service binPath= C:\hello-service.exe
+
+            F5 runs the target hooks: beforeSession stops the service, deploys the exe
+            over its registered binary, and makes sure a dbgsrv process server is
+            listening (deploying the debugger to the target on first use);
+            onAttachRequest starts the service as the attach request goes out, so the
+            adapter's processName poll catches the spawning process; afterSessionEnd
+            stops it again.
+        */
+        {
+            "name": "Debug Service (Remote)",
+            "type": "dbgeng",
+            "request": "attach",
+            "connectionString": "tcp:port=5005,server=main.kernelbox.svnscha.coder",
+            "processName": "hello-service.exe",
+            "stopAtEntry": false,
+            "symbolPath": [
+                "${workspaceFolder}/build/Debug"
+            ],
+            "preLaunchTask": "Build Service",
+            "target": {
+                "host": "main.kernelbox.svnscha.coder",
+                "hooks": {
+                    "beforeSession": [
+                        "${dbgengScripts}/Deploy-Binary.ps1 -HostName '${host}' -Binary '${workspaceFolder}/build/Debug/hello-service.exe' -ServiceName hello-service",
+                        "${dbgengScripts}/Ensure-ProcessServer.ps1 -HostName '${host}' -Transport 'tcp:port=5005'"
+                    ],
+                    "onAttachRequest": [
+                        "${dbgengScripts}/Start-RemoteService.ps1 -HostName '${host}' -ServiceName hello-service"
+                    ],
+                    "afterSessionEnd": [
+                        "${dbgengScripts}/Stop-RemoteService.ps1 -HostName '${host}' -ServiceName hello-service"
+                    ]
+                }
+            }
+        },
+        /*
+            Debug the service on this machine, through a local process server. The
+            attach goes via dbgsrv rather than directly, so the elevation a service
+            needs sits with dbgsrv instead of with the editor: start dbgsrv elevated
+            once and VS Code itself can stay unelevated.
+
+            Requirements:
+              - The service registered once, pointing at the build output:
+                sc.exe create hello-service binPath= "<this folder>\build\Debug\hello-service.exe"
+              - A dbgsrv running as administrator (once per boot; a service runs as
+                LocalSystem in session 0, which an unelevated dbgsrv cannot attach to).
+                From an elevated prompt:  dbgsrv -t tcp:port=5006
+                The beforeSession hook starts one if none is running at all, and says
+                so when it is not elevated.
+              - Starting the service also needs those rights. Either run VS Code
+                elevated, or grant your account control of this service once with
+                sc.exe sdset (README.md has the exact command).
+        */
+        {
+            "name": "Debug Service (Local)",
+            "type": "dbgeng",
+            "request": "attach",
+            "connectionString": "tcp:port=5006,server=localhost",
+            "processName": "hello-service.exe",
+            "stopAtEntry": false,
+            "symbolPath": [
+                "${workspaceFolder}/build/Debug"
+            ],
+            "preLaunchTask": "Build Service",
+            "target": {
+                "hooks": {
+                    "beforeSession": [
+                        "${dbgengScripts}/Deploy-Binary.ps1 -HostName 'localhost' -Binary '${workspaceFolder}/build/Debug/hello-service.exe' -ServiceName hello-service",
+                        "${dbgengScripts}/Ensure-ProcessServer.ps1 -HostName localhost -Transport 'tcp:port=5006'"
+                    ],
+                    "onAttachRequest": [
+                        "${dbgengScripts}/Start-RemoteService.ps1 -HostName localhost -ServiceName hello-service"
+                    ],
+                    "afterSessionEnd": [
+                        "${dbgengScripts}/Stop-RemoteService.ps1 -HostName localhost -ServiceName hello-service"
+                    ]
+                }
+            }
+        }
+    ]
+}

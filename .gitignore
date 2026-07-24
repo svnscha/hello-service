@@ -1,0 +1,13 @@
+# CMake build tree
+build/
+
+# Visual Studio / VS Code noise
+.vs/
+*.user
+*.suo
+
+# Keep the workspace configuration that makes this example work
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/extensions.json
