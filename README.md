@@ -1,22 +1,25 @@
 # hello-service
 
-The smallest real Windows service, wired up for one-key remote debugging with
+The smallest real Windows service, wired up for one-key debugging with
 [dap-dbgeng](https://github.com/svnscha/dap-dbgeng). Press F5 in VS Code and the
-extension builds, deploys to the test box, starts the service, and attaches the
-debugger as the process spawns - a breakpoint in `ServiceMain` hits with no
-manual steps. A second configuration launches the same binary as a plain remote
-process (`--console` mode) with a real stop-at-entry.
+extension builds, deploys, starts the service, and attaches as the process
+spawns - a breakpoint in `ServiceMain` hits with no manual steps. Two
+configurations: one against a test box, one against this machine.
 
 ## What it does
 
-`hello-service.exe` registers with the SCM, reports RUNNING, and emits an
-`OutputDebugString` heartbeat every 3 seconds until stopped. With `--console` it
-runs the same loop as a normal console program, no SCM involved.
+`hello-service.exe` registers with the SCM, waits in `ServiceMain` until a
+debugger attaches (up to a minute, so it still starts without one), then reports
+RUNNING and emits an `OutputDebugString` heartbeat every 3 seconds until
+stopped. That wait is what makes breakpoints there reliable: the SCM starts the
+process, so a debugger attaching afterwards would otherwise always be too late.
+
+Run it with `--console` to get the same loop as a plain program, no SCM
+involved.
 
 ## One-time target setup
 
-The test box needs SSH (key auth, admin user, PowerShell as default shell) and:
-
+The test box needs SSH (key auth, admin user, PowerShell as default shell).
 `dbgsrv` does not need to be installed there: the `Ensure-ProcessServer.ps1`
 hook copies the debugger from this machine to `~\.dap-dbgeng\tools` on the
 target the first time (about 33 MB) and starts the process server from it.
