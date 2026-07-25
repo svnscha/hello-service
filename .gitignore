@@ -11,3 +11,6 @@ build/
 !.vscode/launch.json
 !.vscode/tasks.json
 !.vscode/extensions.json
+
+# DAP session traces from the 'trace' launch option
+recordings/

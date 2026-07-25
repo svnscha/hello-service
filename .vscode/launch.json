@@ -26,6 +26,7 @@
             "request": "attach",
             "connectionString": "tcp:port=5005,server=main.kernelbox.svnscha.coder",
             "processName": "hello-service.exe",
+            "trace": "${workspaceFolder}/recordings/service.session.json",
             "stopAtEntry": false,
             "symbolPath": [
                 "${workspaceFolder}/build/Debug"
@@ -71,6 +72,7 @@
             "request": "attach",
             "connectionString": "tcp:port=5006,server=localhost",
             "processName": "hello-service.exe",
+            "trace": "${workspaceFolder}/recordings/service.session.json",
             "stopAtEntry": false,
             "symbolPath": [
                 "${workspaceFolder}/build/Debug"
